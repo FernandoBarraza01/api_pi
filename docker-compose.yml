@@ -1,0 +1,38 @@
+# docker-compose.yml
+
+services:
+  db:
+    # Imagen de PostGIS esencial para el tipo Geometry
+    image: postgis/postgis:15-3.4
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # IMPORTANTE: Asegura que el script que activa PostGIS se ejecute
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    ports:
+      - "5434:5432"
+
+  web:
+    # Construye usando el Dockerfile
+    build: . 
+    working_dir: /api_pi
+    # Mantenemos el volumen para desarrollo: el código local (incluyendo /migrations)
+    # se sincroniza con el contenedor.
+    volumes: 
+      - .:/api_pi    
+    ports:
+     - "8000:8000"    
+    depends_on:
+      - db
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+
+volumes:
+  postgres_data: 
